@@ -10,9 +10,12 @@
   <packaging>pom</packaging>
   <name>Mini Smart Home Simulator</name>
 
-  <!-- Each application is its own module. Teammates add dashboard / simulator here. -->
+  <!-- Each part of the system is its own module, owned by one team member. -->
   <modules>
-    <module>mcp-server</module>
+    <module>mcp-server</module>   <!-- Marcus: local MCP server for the AI assistant -->
+    <module>dashboard</module>    <!-- Tobin: Swing dashboard -->
+    <module>temperature</module>  <!-- Anthony: temperature automation (library) -->
+    <module>simulator</module>    <!-- Srinitya: device simulator, runs in Docker -->
   </modules>
 
   <properties>

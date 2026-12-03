@@ -20,6 +20,20 @@ AI act on the real system.
 
 *TODO (team): overall diagram — dashboard, simulator (Docker), MCP server, MQTT broker.*
 
+## Repository layout
+
+| Folder | What it is | Owner |
+|---|---|---|
+| `pom.xml` | Parent Maven project: module list and shared library versions | team |
+| `mcp-server/` | Local Java MCP server (AI interaction) | Marcus |
+| `dashboard/` | Java Swing dashboard | Tobin |
+| `simulator/` | Device simulator + `Dockerfile` (runs in Docker) | Srinitya |
+| `temperature/` | Temperature automation library, used by the simulator | Anthony |
+| `docs/` | UML diagrams and metrics, one folder per module | each owner |
+
+Each module uses the standard Maven layout: code in `src/main/java/edu/calpoly/csc3100/smarthome/<module>/`,
+tests in `src/test/java/...`, and a `pom.xml` whose `<parent>` is the root project.
+
 ## Build and test
 
 Requires Java 21+ and Maven. From the repository root:
