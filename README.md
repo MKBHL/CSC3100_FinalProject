@@ -11,10 +11,10 @@ AI act on the real system.
 
 | Member | GitHub | Subsystem |
 |---|---|---|
-| Tobin Discoe | sipactivism | Java Swing dashboard |
-| Srinitya Doppalapudi | srinityad | Smart device simulator (Docker) |
-| Marcus Hauen-Limkilde | MKBHL | MCP server (AI interaction) |
-| Anthony Soto | anthony-Soto | Temperature automation & MQTT integration |
+| Tobin | sipactivism | Java Swing dashboard |
+| Srinitya | srinityad | Smart device simulator (Docker) |
+| Marcus | MKBHL | MCP server (AI interaction) |
+| Anthony | anthony-Soto | Temperature automation & MQTT integration |
 
 ## Architecture
 
