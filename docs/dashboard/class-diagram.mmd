@@ -1,0 +1,134 @@
+classDiagram
+    direction LR
+
+    class DashboardMain {
+        +main(String[] args)$
+        -connectInBackground(...)$
+        -installSystemLookAndFeel()$
+        -closeQuietly(AutoCloseable)$
+    }
+
+    class DashboardFrame {
+        -Map~String, RoomLightPanel~ roomPanels
+        -JLabel connectionLabel
+        -JLabel activityLabel
+        +bindController(DashboardController controller)
+        +updateRoomState(String room, LightState state)
+        +updateConnectionStatus(boolean connected, String detail)
+        +showActivity(String message, boolean error)
+    }
+
+    class RoomLightPanel {
+        -String roomKey
+        -JLabel statusBadge
+        -JButton toggleButton
+        -JButton onButton
+        -JButton offButton
+        -LightState currentState
+        +roomKey() String
+        +currentState() LightState
+        +badgeText() String
+        +setLightState(LightState state)
+        +setControlsEnabled(boolean enabled)
+    }
+
+    class DashboardView {
+        <<interface>>
+        +updateRoomState(String room, LightState state)
+        +updateConnectionStatus(boolean connected, String detail)
+        +showActivity(String message, boolean error)
+    }
+
+    class DashboardController {
+        -DashboardTopics topics
+        -CommandPublisher publisher
+        -StatusSubscriber subscriber
+        -DashboardView view
+        -Executor uiExecutor
+        -Map~String, LightState~ roomStates
+        +start()
+        +roomState(String room) LightState
+        +setLight(String room, LightState targetState)
+        +toggleLight(String room)
+        +handleIncomingStatus(String topic, String payload) boolean
+        +close()
+    }
+
+    class CommandPublisher {
+        <<interface>>
+        +publish(String topic, String payload)
+        +close()
+    }
+
+    class MqttCommandPublisher {
+        -MqttClient client
+        +publish(String topic, String payload)
+        +isConnected() boolean
+        +close()
+    }
+
+    class StatusSubscriber {
+        <<interface>>
+        +subscribe(StatusMessageObserver observer)
+        +close()
+    }
+
+    class StatusMessageObserver {
+        <<interface>>
+        +onMessage(String topic, String payload)
+    }
+
+    class MqttStatusSubscriber {
+        -MqttClient client
+        -DashboardTopics topics
+        -StatusMessageObserver observer
+        +subscribe(StatusMessageObserver observer)
+        +close()
+    }
+
+    class DashboardTopics {
+        +String DEFAULT_BROKER$
+        +String DEFAULT_ROOT$
+        +List~String~ ROOMS$
+        -String root
+        +brokerFromEnv()$ String
+        +rootFromEnv()$ String
+        +root() String
+        +lightSet(String room) String
+        +lightStatus(String room) String
+        +allLightStatus() String
+        +roomFromLightStatusTopic(String topic) Optional~String~
+    }
+
+    class LightPayloads {
+        +commandJson(LightState targetState)$ String
+        +parseStatusJson(String payload)$ Optional~LightState~
+    }
+
+    class LightState {
+        <<enumeration>>
+        UNKNOWN
+        ON
+        OFF
+        +fromWireValue(String raw)$ Optional~LightState~
+    }
+
+    DashboardMain ..> DashboardFrame : creates on EDT
+    DashboardMain ..> DashboardController : wires
+    DashboardMain ..> MqttCommandPublisher : creates
+    DashboardMain ..> MqttStatusSubscriber : creates
+    DashboardFrame ..|> DashboardView
+    DashboardFrame *-- RoomLightPanel : 3 room cards
+    RoomLightPanel --> LightState
+    DashboardController --> DashboardView : updates via EDT
+    DashboardController --> CommandPublisher : publishes commands
+    DashboardController --> StatusSubscriber : registers observer
+    DashboardController ..> StatusMessageObserver : observes status
+    DashboardController --> DashboardTopics
+    DashboardController ..> LightPayloads : formats / parses JSON
+    DashboardController --> LightState
+    MqttCommandPublisher ..|> CommandPublisher
+    MqttStatusSubscriber ..|> StatusSubscriber
+    MqttStatusSubscriber --> StatusMessageObserver : notifies
+    MqttStatusSubscriber --> DashboardTopics
+    LightPayloads ..> LightState

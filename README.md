@@ -132,7 +132,71 @@ Metrics (A, I, D, CC): see [docs/mcp-server/metrics.md](docs/mcp-server/metrics.
 
 ## Swing dashboard
 
-*TODO (Tobin)*
+*Owner: Tobin Discoe · module `dashboard`*
+
+A resizable Java Swing desktop dashboard that displays live reported states and controls room lights
+(`livingroom`, `bedroom`, and `kitchen`) over MQTT. Commands are published to
+`<root>/<room>/light/set` (QoS 1, non-retained), and device state badges reflect only confirmed
+messages arriving on `<root>/<room>/light/status` (QoS 1, retained).
+
+### Build and run
+
+1. Package the runnable JAR from the repository root:
+   ```sh
+   mvn -B package        # creates dashboard/target/dashboard.jar
+   ```
+2. Launch the dashboard (uses `tcp://broker.hivemq.com:1883` and topic root `smarthome` by default):
+   ```sh
+   java -jar dashboard/target/dashboard.jar
+   ```
+3. Override the broker or topic root with environment variables (use a team-unique `TOPIC_ROOT` on
+   the public HiveMQ broker):
+   ```sh
+   MQTT_BROKER="tcp://broker.hivemq.com:1883" TOPIC_ROOT="smarthome" java -jar dashboard/target/dashboard.jar
+   ```
+
+### Verify without the simulator
+
+Open the [HiveMQ web client](https://www.hivemq.com/demos/websocket-client/), connect, and
+subscribe to `<root>/#`:
+
+- Before any retained status exists, each room card displays `UNKNOWN`.
+- Clicking **ON**, **OFF**, or **Toggle** on a room card publishes `{"state":"ON"}` or
+  `{"state":"OFF"}` to `<root>/<room>/light/set`.
+- Publishing `{"state":"ON"}` (retained) to `<root>/livingroom/light/status` immediately updates the
+  *Living Room* badge to `ON` in the Swing window (as well as on fresh dashboard startups).
+
+### Design
+
+![Swing dashboard class diagram](docs/dashboard/class-diagram.png)
+
+- **Observer:** `MqttStatusSubscriber` subscribes to `<root>/+/light/status` (and re-subscribes on
+  automatic reconnect via `MqttCallbackExtended`), pushing each incoming status payload to a
+  `StatusMessageObserver` implemented by `DashboardController`.
+- **Programming to interfaces (MVC separation):** `DashboardController` depends on
+  `CommandPublisher`, `StatusSubscriber`, and `DashboardView` rather than Eclipse Paho or `JFrame`,
+  keeping transport and top-level window dependencies isolated.
+- **Swing EDT & startup responsiveness:** Broker connection runs on a background daemon thread so
+  network latency never freezes window launch. Every UI mutation triggered by Paho's MQTT callback
+  thread is marshaled onto the Event Dispatch Thread with `SwingUtilities.invokeLater(...)`. Closing
+  the window disconnects and closes both Paho clients cleanly.
+
+### Tests and metrics
+
+17 broker-independent JUnit 5 tests (`DashboardTopicsTest`, `LightPayloadsTest`,
+`DashboardControllerTest`): environment overrides, command serialization, tolerant JSON parsing,
+`UNKNOWN` → `ON` → `OFF` toggle transitions, malformed/unknown topic rejection, EDT callback
+marshaling, and headless `RoomLightPanel` button dispatch.
+Metrics (A, I, D, CC): see [docs/dashboard/metrics.md](docs/dashboard/metrics.md).
+
+### Known limitations
+
+- **Thermostat integration pending (`temperature` module, Issues #17 / #36):** The dashboard
+  includes a reserved *Thermostat* panel note, but thermostat MQTT topics and JSON payloads are
+  intentionally omitted until the `temperature` module's topic contract is finalized.
+- Like `mcp-server`, each room card shows the last *reported* status on `<root>/<room>/light/status`;
+  if the simulator is offline, clicking a button publishes the command, while the status badge waits
+  for confirmation from the simulator.
 
 ## Device simulator and Docker
 
