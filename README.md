@@ -45,13 +45,15 @@ mvn -B verify          # builds and tests every module (same command CI runs)
 ## MQTT topics and payloads
 
 Broker: `tcp://broker.hivemq.com:1883` (override with `MQTT_BROKER`).
-All topics start with a team root (`TOPIC_ROOT`, default `smarthome`). Rooms: `livingroom`, `bedroom`, `kitchen`.
+Light topics start with a team root (`TOPIC_ROOT`, default `smarthome`). Thermostat topics use the
+fixed `smarthome` root. Rooms: `livingroom`, `bedroom`, `kitchen`.
 
 | Topic | Payload | Publisher → Subscriber | QoS / retained |
 |---|---|---|---|
 | `<root>/<room>/light/set` | `{"state":"ON"}` or `{"state":"OFF"}` | Dashboard, MCP server → Simulator | 1 / no |
 | `<root>/<room>/light/status` | `{"state":"ON"}` or `{"state":"OFF"}` | Simulator → Dashboard, MCP server | 1 / yes |
-| *thermostat topics* | *TODO (Anthony)* | | |
+| `smarthome/thermostat/set` | `{"temperature":72.0,"currentTemperature":68.0,"mode":"ENERGY_SAVING"}` | Dashboard → Simulator | 1 / no |
+| `smarthome/thermostat/status` | `{"temperature":66.0,"mode":"ENERGY_SAVING","status":"SUCCESS"}` | Simulator → Dashboard | 1 / yes |
 
 Commands are not retained (a replayed "ON" would re-fire on reconnect). Status is retained so a
 newly started app gets the current state immediately.
@@ -204,7 +206,10 @@ Metrics (A, I, D, CC): see [docs/dashboard/metrics.md](docs/dashboard/metrics.md
 
 ## Temperature automation
 
-*TODO (Anthony)*
+The simulator passes thermostat commands to the temperature module, which validates the
+requested and current temperatures and applies the selected `NORMAL` or `ENERGY_SAVING` mode.
+Temperatures are in degrees Fahrenheit; energy-saving mode offsets the requested setpoint by 4°F
+based on the current reading.
 
 ## Release
 

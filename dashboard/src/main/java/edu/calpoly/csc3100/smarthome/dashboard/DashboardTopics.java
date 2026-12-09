@@ -12,8 +12,8 @@ import java.util.Optional;
  * commands are published to {@code <root>/<room>/light/set} (QoS 1, non-retained) and status
  * updates arrive on {@code <root>/<room>/light/status} (QoS 1, retained).
  *
- * <p>Note (Issue #36 / #17): thermostat MQTT topics are intentionally omitted until the
- * {@code temperature} module finalizes its topic and payload contract.
+ * <p>Thermostat topic and payload contracts are defined by the {@code temperature} module;
+ * thermostat routing and presentation are not yet implemented in the dashboard.
  *
  * @author Tobin Discoe
  * @version 1.0
