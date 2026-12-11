@@ -1,0 +1,32 @@
+digraph G {
+  graph [rankdir=TB, fontname="Helvetica", nodesep=0.6, ranksep=0.55, pad=0.3, bgcolor=white];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=13, fillcolor="#EEF2FF", color="#4F46E5", penwidth=1.4];
+  edge  [fontname="Helvetica", fontsize=11, color="#374151", fontcolor="#111827"];
+
+  subgraph cluster_actors { label=""; style=invis;
+    user   [label="User", shape=ellipse, fillcolor="#F3F4F6", color="#6B7280"];
+    claude [label="Claude Desktop\n(AI assistant)", shape=ellipse, fillcolor="#DBEAFE", color="#2563EB"];
+  }
+  subgraph cluster_local { label="Runs on the user's computer"; style="rounded,dashed"; color="#9CA3AF"; fontcolor="#4B5563"; fontsize=12;
+    dash [label=<<b>Swing Dashboard</b><br/>dashboard.jar<br/><i>Observer</i>>];
+    mcp  [label=<<b>MCP Server</b><br/>mcp-server.jar<br/>set_light · get_light_status<br/><i>Observer</i>>];
+  }
+  broker [label=<<b>MQTT Broker</b><br/>broker.hivemq.com:1883>, shape=cylinder, fillcolor="#FEF3C7", color="#D97706"];
+  subgraph cluster_docker { label="Docker container"; style="rounded,dashed"; color="#0EA5E9"; fontcolor="#0369A1"; fontsize=12;
+    sim  [label=<<b>Device Simulator</b> (Docker)<br/>simulator.jar<br/>Light · Thermostat<br/><i>Factory</i>>];
+    temp [label=<<b>temperature</b> library<br/>NormalMode · EnergySavingMode<br/><i>Strategy</i>>];
+  }
+
+  user -> dash   [label="  clicks ON / OFF"];
+  claude -> mcp  [dir=both, label="  stdio · JSON-RPC\n  tools/list, tools/call"];
+  dash -> broker [label="  publish\n  root/room/light/set"];
+  broker -> dash [label="  root/+/light/status", style=dashed];
+  mcp -> broker  [label="  publish\n  root/room/light/set"];
+  broker -> mcp  [label="  root/+/light/status", style=dashed];
+  broker -> sim  [label="  light/set\n  thermostat/set"];
+  sim -> broker  [label="  light/status, thermostat/status\n  (retained)", style=dashed];
+  sim -> temp    [label=" uses", constraint=false];
+  {rank=same; user; claude}
+  {rank=same; dash; mcp}
+  {rank=same; sim; temp}
+}
