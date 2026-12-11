@@ -179,7 +179,6 @@ Metrics (A, I, D, CC): see [docs/mcp-server/metrics.md](docs/mcp-server/metrics.
 
 - `get_light_status` reports the last *reported* state; if the simulator is offline, that state
   may be stale.
-- Only lights are exposed to the AI; thermostat tools are not implemented.
 
 ## Swing dashboard
 
