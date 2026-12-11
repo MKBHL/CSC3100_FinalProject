@@ -18,7 +18,56 @@ AI act on the real system.
 
 ## Architecture
 
-*TODO (team): overall diagram — dashboard, simulator (Docker), MCP server, MQTT broker.*
+![System architecture](docs/architecture.png)
+
+Three independently running Java applications communicate only through MQTT; none of them calls
+another directly. A person interacts through the **Swing dashboard**, and an AI assistant interacts
+through the **MCP server**. Both publish commands to `<root>/<room>/light/set`. The **device
+simulator** runs in Docker, owns the actual device state, applies each command, and publishes the
+confirmed state (retained) to `<root>/<room>/light/status`. The dashboard and the MCP server both
+subscribe to those status topics, so they only ever show what the simulator has confirmed.
+Thermostat commands follow the same pattern on `smarthome/thermostat/set` and
+`smarthome/thermostat/status`. The simulator delegates them to the `temperature` library.
+
+Diagram source: [docs/architecture.dot](docs/architecture.dot) (render with
+`dot -Tpng -Gdpi=170 docs/architecture.dot -o docs/architecture.png`).
+
+## Design patterns
+
+We use three patterns from the course. Each one solves a real problem in our design.
+
+| Pattern | Where | Participating classes | Why we used it |
+|---|---|---|---|
+| **Observer** | `dashboard`, `mcp-server` | Dashboard: `StatusSubscriber` (subject interface, implemented by `MqttStatusSubscriber`) notifies a `StatusMessageObserver`, which `DashboardController` registers as `this::handleIncomingStatus`. MCP server: `MqttStatusSubscriber` pushes each status message to `LightStatusListener`, which updates `LightStatusStore`. | Status messages arrive at unpredictable times on the MQTT thread. Pushing them to registered observers means the GUI and the AI tools update the moment the simulator reports, without polling, and the subscriber does not depend on who is listening. |
+| **Strategy** | `temperature`, `simulator` | `TemperatureStrategy` (interface) · `NormalMode`, `EnergySavingMode` (concrete strategies) · `ThermostatController`, `DeviceThermostatController` (context) | The thermostat must switch between control modes at runtime based on the `mode` field of a command. Each mode is its own class, so adding a new mode does not change the controller and every mode can be unit-tested in isolation. |
+| **Factory** | `simulator` | `DeviceFactory.createDevice(type, room)` → `Light`, `Thermostat` (both implement `SmartDevice`) | The simulator creates devices from a type string. The factory keeps the `new Light(...)` / `new Thermostat(...)` decisions in one place and rejects unknown types with a clear error, so `SimulatorMain` only depends on `SmartDevice`. |
+
+## Run the whole system
+
+All three applications must use the **same broker and the same `TOPIC_ROOT`**. On the public
+HiveMQ broker, pick a team-unique root so other teams' messages do not mix with ours. Note that
+thermostat topics currently always use the `smarthome` root.
+
+1. **Build every module** (from the repository root):
+   ```sh
+   mvn -B clean package
+   ```
+2. **Start the simulator in Docker:**
+   ```sh
+   docker build -t smarthome-simulator simulator
+   docker run --rm --name smarthome-simulator -e TOPIC_ROOT=smarthome smarthome-simulator
+   ```
+   It logs `Smart home simulator is running.` once it has subscribed to every room.
+3. **Start the dashboard** (in a second terminal):
+   ```sh
+   TOPIC_ROOT=smarthome java -jar dashboard/target/dashboard.jar
+   ```
+   Every room badge should switch from `UNKNOWN` to `OFF` (the simulator's retained status).
+4. **Connect Claude Desktop** to the MCP server (see [MCP server](#mcp-server-ai-interaction)),
+   using the same `TOPIC_ROOT` in its `env`.
+5. **End-to-end check:** click **ON** for the living room in the dashboard, then ask Claude
+   *"Is the living room light on?"* — it should answer ON. Then ask Claude to turn it off and watch
+   the dashboard badge change to `OFF`.
 
 ## Repository layout
 
@@ -130,7 +179,6 @@ Metrics (A, I, D, CC): see [docs/mcp-server/metrics.md](docs/mcp-server/metrics.
 
 - `get_light_status` reports the last *reported* state; if the simulator is offline, that state
   may be stale.
-- Only lights are exposed to the AI; thermostat tools are not implemented.
 
 ## Swing dashboard
 
@@ -213,4 +261,20 @@ based on the current reading.
 
 ## Release
 
-*TODO (team): tagged GitHub Release with runnable jars and Docker instructions.*
+Pushing a version tag runs [`.github/workflows/release.yml`](.github/workflows/release.yml): it
+builds and tests every module (no Release is created if any test fails) and publishes a GitHub
+Release with the runnable jars attached:
+
+| Jar | Run with |
+|---|---|
+| `dashboard.jar` | `java -jar dashboard.jar` |
+| `mcp-server.jar` | started by Claude Desktop (see [MCP server](#mcp-server-ai-interaction)) |
+| `simulator.jar` | `java -jar simulator.jar`, or in Docker (see [Run the whole system](#run-the-whole-system)) |
+
+To cut the final release once every PR is merged into `main`:
+
+```sh
+git checkout main && git pull
+git tag v1.0.0
+git push origin v1.0.0
+```
