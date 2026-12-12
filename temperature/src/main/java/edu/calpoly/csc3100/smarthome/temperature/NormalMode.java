@@ -5,6 +5,7 @@ package edu.calpoly.csc3100.smarthome.temperature;
  * The target remains in effect until it is changed.
  *
  * @author Anthony Soto
+ * @version 1.0
  */
 public class NormalMode implements TemperatureStrategy {
     private static final double DEFAULT_TARGET_TEMPERATURE = 70.0;

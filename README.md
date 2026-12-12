@@ -45,15 +45,15 @@ mvn -B verify          # builds and tests every module (same command CI runs)
 ## MQTT topics and payloads
 
 Broker: `tcp://broker.hivemq.com:1883` (override with `MQTT_BROKER`).
-Light topics start with a team root (`TOPIC_ROOT`, default `smarthome`). Thermostat topics use the
-fixed `smarthome` root. Rooms: `livingroom`, `bedroom`, `kitchen`.
+Light and thermostat topics start with a shared team root (`TOPIC_ROOT`, default `smarthome`).
+Rooms: `livingroom`, `bedroom`, `kitchen`.
 
 | Topic | Payload | Publisher → Subscriber | QoS / retained |
 |---|---|---|---|
 | `<root>/<room>/light/set` | `{"state":"ON"}` or `{"state":"OFF"}` | Dashboard, MCP server → Simulator | 1 / no |
 | `<root>/<room>/light/status` | `{"state":"ON"}` or `{"state":"OFF"}` | Simulator → Dashboard, MCP server | 1 / yes |
-| `smarthome/thermostat/set` | `{"temperature":72.0,"currentTemperature":68.0,"mode":"ENERGY_SAVING"}` | Dashboard → Simulator | 1 / no |
-| `smarthome/thermostat/status` | `{"temperature":66.0,"mode":"ENERGY_SAVING","status":"SUCCESS"}` | Simulator → Dashboard | 1 / yes |
+| `<root>/thermostat/set` | `{"temperature":72.0,"currentTemperature":68.0,"mode":"ENERGY_SAVING"}` | Dashboard → Simulator | 1 / no |
+| `<root>/thermostat/status` | `{"temperature":66.0,"mode":"ENERGY_SAVING","status":"SUCCESS"}` | Simulator → Dashboard | 1 / yes |
 
 Commands are not retained (a replayed "ON" would re-fire on reconnect). Status is retained so a
 newly started app gets the current state immediately.
@@ -193,9 +193,9 @@ Metrics (A, I, D, CC): see [docs/dashboard/metrics.md](docs/dashboard/metrics.md
 
 ### Known limitations
 
-- **Thermostat integration pending (`temperature` module, Issues #17 / #36):** The dashboard
-  includes a reserved *Thermostat* panel note, but thermostat MQTT topics and JSON payloads are
-  intentionally omitted until the `temperature` module's topic contract is finalized.
+- **Thermostat dashboard controls pending (`temperature` module, Issues #17 / #36):** The
+  dashboard still has a reserved *Thermostat* panel note; its MQTT topic and payload contract is
+  defined by the `temperature` module, but dashboard routing and controls are not implemented.
 - Like `mcp-server`, each room card shows the last *reported* status on `<root>/<room>/light/status`;
   if the simulator is offline, clicking a button publishes the command, while the status badge waits
   for confirmation from the simulator.
@@ -210,6 +210,8 @@ The simulator passes thermostat commands to the temperature module, which valida
 requested and current temperatures and applies the selected `NORMAL` or `ENERGY_SAVING` mode.
 Temperatures are in degrees Fahrenheit; energy-saving mode offsets the requested setpoint by 4°F
 based on the current reading.
+
+Metrics (A, I, D, CC): see [docs/temperature/metrics.md](docs/temperature/metrics.md).
 
 ## Release
 
