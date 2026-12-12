@@ -20,18 +20,19 @@ class TemperatureMQTTHandlerTest {
     void subscribesProcessesCommandAndPublishesResultingStatus() throws Exception {
         RecordingMqttClient mqtt = new RecordingMqttClient();
         ThermostatController controller = new ThermostatController(new NormalMode());
-        TemperatureMQTTHandler handler = new TemperatureMQTTHandler(mqtt.client, controller);
+        MQTTTopics topics = new MQTTTopics("team-test/");
+        TemperatureMQTTHandler handler = new TemperatureMQTTHandler(mqtt.client, controller, topics);
 
         handler.start();
-        assertEquals(MQTTTopics.THERMOSTAT_COMMAND, mqtt.subscribedTopic);
+        assertEquals("team-test/thermostat/set", mqtt.subscribedTopic);
 
         String command = "{\"temperature\":72.0,\"currentTemperature\":70.0,"
                 + "\"mode\":\"ENERGY_SAVING\"}";
         mqtt.listener.messageArrived(
-                MQTTTopics.THERMOSTAT_COMMAND,
+                topics.thermostatCommandTopic(),
                 new MqttMessage(command.getBytes(StandardCharsets.UTF_8)));
 
-        assertEquals(MQTTTopics.THERMOSTAT_STATUS, mqtt.publishedTopic);
+        assertEquals("team-test/thermostat/status", mqtt.publishedTopic);
         assertEquals(
                 "{\"temperature\":68.0,\"mode\":\"ENERGY_SAVING\",\"status\":\"SUCCESS\"}",
                 new String(mqtt.publishedMessage.getPayload(), StandardCharsets.UTF_8));
@@ -39,18 +40,19 @@ class TemperatureMQTTHandlerTest {
         assertTrue(mqtt.publishedMessage.isRetained());
 
         handler.close();
-        assertEquals(MQTTTopics.THERMOSTAT_COMMAND, mqtt.unsubscribedTopic);
+        assertEquals("team-test/thermostat/set", mqtt.unsubscribedTopic);
     }
 
     @Test
     void rejectsInvalidCommandWithoutPublishingStatus() throws Exception {
         RecordingMqttClient mqtt = new RecordingMqttClient();
+        MQTTTopics topics = new MQTTTopics("smarthome");
         TemperatureMQTTHandler handler = new TemperatureMQTTHandler(
-                mqtt.client, new ThermostatController(new NormalMode()));
+                mqtt.client, new ThermostatController(new NormalMode()), topics);
         handler.start();
 
         mqtt.listener.messageArrived(
-                MQTTTopics.THERMOSTAT_COMMAND,
+                topics.thermostatCommandTopic(),
                 new MqttMessage("{".getBytes(StandardCharsets.UTF_8)));
 
         assertNull(mqtt.publishedMessage);

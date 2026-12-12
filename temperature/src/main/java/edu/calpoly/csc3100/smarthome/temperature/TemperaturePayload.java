@@ -13,10 +13,16 @@ import java.util.Objects;
  * <p>Command temperatures are expressed in degrees Fahrenheit.
  *
  * @author Anthony Soto
+ * @version 1.0
  */
 public record TemperaturePayload(double temperature, double currentTemperature, Mode mode) {
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
+    /**
+     * Supported thermostat control modes in command payloads.
+     *
+     * @version 1.0
+     */
     public enum Mode {
         NORMAL,
         ENERGY_SAVING
