@@ -7,7 +7,7 @@ import java.util.Objects;
  * Resolves the shared MQTT root and builds thermostat topics.
  *
  * @author Anthony Soto
- * @version 1.0
+ * @version 2.0
  */
 public final class MQTTTopics {
     public static final String DEFAULT_ROOT = "smarthome";
@@ -21,12 +21,10 @@ public final class MQTTTopics {
         this.root = cleaned.isEmpty() ? DEFAULT_ROOT : cleaned;
     }
 
-    /** Reads {@code TOPIC_ROOT} from the process environment, falling back to {@link #DEFAULT_ROOT}. */
     public static String rootFromEnv() {
         return rootFromEnv(System.getenv());
     }
 
-    /** Reads {@code TOPIC_ROOT} from the supplied environment map, falling back to {@link #DEFAULT_ROOT}. */
     public static String rootFromEnv(Map<String, String> env) {
         Objects.requireNonNull(env, "env must not be null");
         String value = env.get("TOPIC_ROOT");
@@ -41,12 +39,12 @@ public final class MQTTTopics {
         return root;
     }
 
-    /** Command topic for thermostat setpoints: {@code <root>/thermostat/set}. */
+    /** Command topic for thermostat setpoints: { <root>/thermostat/set}. */
     public String thermostatCommandTopic() {
         return root + "/thermostat/set";
     }
 
-    /** Status topic for thermostat updates: {@code <root>/thermostat/status}. */
+    /** Status topic for thermostat updates: { <root>/thermostat/status}. */
     public String thermostatStatusTopic() {
         return root + "/thermostat/status";
     }

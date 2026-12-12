@@ -35,8 +35,8 @@ public record TemperaturePayload(double temperature, double currentTemperature, 
     }
 
     /**
-     * Parses a thermostat command with {@code temperature}, {@code currentTemperature}, and
-     * {@code mode} fields.
+     * Parses a thermostat command with {temperature}, {currentTemperature}, and
+     * {mode} fields.
      *
      * @param payload the UTF-8-decoded JSON command
      * @return the validated command

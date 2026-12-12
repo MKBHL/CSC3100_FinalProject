@@ -11,7 +11,7 @@ import java.util.Objects;
  * Receives thermostat commands and publishes the resulting thermostat status.
  *
  * @author Anthony Soto
- * @version 1.0
+ * @version 2.0
  */
 public final class TemperatureMQTTHandler implements AutoCloseable {
     private final IMqttClient client;
@@ -20,11 +20,11 @@ public final class TemperatureMQTTHandler implements AutoCloseable {
     private boolean subscribed;
 
     /**
-     * Creates a handler using the simulator's connected MQTT client and {@code TOPIC_ROOT}.
+     * Creates a handler using the simulator's connected MQTT client and {TOPIC_ROOT}.
      *
      * @param client the connected MQTT client
      * @param controller the thermostat controller
-     * @throws NullPointerException if either argument is {@code null}
+     * @throws NullPointerException if either argument is {null}
      */
     public TemperatureMQTTHandler(IMqttClient client, ThermostatController controller) {
         this(client, controller, new MQTTTopics(MQTTTopics.rootFromEnv()));
@@ -36,7 +36,7 @@ public final class TemperatureMQTTHandler implements AutoCloseable {
      * @param client the connected MQTT client
      * @param controller the thermostat controller
      * @param topics the thermostat topic resolver
-     * @throws NullPointerException if an argument is {@code null}
+     * @throws NullPointerException if an argument is {null}
      */
     public TemperatureMQTTHandler(
             IMqttClient client, ThermostatController controller, MQTTTopics topics) {

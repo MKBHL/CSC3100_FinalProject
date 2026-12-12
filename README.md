@@ -193,9 +193,9 @@ Metrics (A, I, D, CC): see [docs/dashboard/metrics.md](docs/dashboard/metrics.md
 
 ### Known limitations
 
-- **Thermostat integration pending (`temperature` module, Issues #17 / #36):** The dashboard
-  includes a reserved *Thermostat* panel note, but thermostat MQTT topics and JSON payloads are
-  intentionally omitted until the `temperature` module's topic contract is finalized.
+- **Thermostat dashboard controls pending (`temperature` module, Issues #17 / #36):** The
+  dashboard still has a reserved *Thermostat* panel note; its MQTT topic and payload contract is
+  defined by the `temperature` module, but dashboard routing and controls are not implemented.
 - Like `mcp-server`, each room card shows the last *reported* status on `<root>/<room>/light/status`;
   if the simulator is offline, clicking a button publishes the command, while the status badge waits
   for confirmation from the simulator.
@@ -210,6 +210,8 @@ The simulator passes thermostat commands to the temperature module, which valida
 requested and current temperatures and applies the selected `NORMAL` or `ENERGY_SAVING` mode.
 Temperatures are in degrees Fahrenheit; energy-saving mode offsets the requested setpoint by 4°F
 based on the current reading.
+
+Metrics (A, I, D, CC): see [docs/temperature/metrics.md](docs/temperature/metrics.md).
 
 ## Release
 
