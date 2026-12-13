@@ -202,14 +202,98 @@ Metrics (A, I, D, CC): see [docs/dashboard/metrics.md](docs/dashboard/metrics.md
 
 ## Device simulator and Docker
 
-*TODO (Srinitya)*
+*Owner: Srinitya Doppalapudi · module `simulator`*
 
-## Temperature automation
+The device simulator manages three simulated room lights and a thermostat.
+It runs independently inside Docker, receives commands through MQTT,
+and publishes updated device statuses to the dashboard and MCP server
+as applicable.
 
-The simulator passes thermostat commands to the temperature module, which validates the
-requested and current temperatures and applies the selected `NORMAL` or `ENERGY_SAVING` mode.
-Temperatures are in degrees Fahrenheit; energy-saving mode offsets the requested setpoint by 4°F
-based on the current reading.
+### Build and run
+
+Requires Java 21+, Maven, and Docker Desktop.
+
+1. Build the executable JAR from the repository root:
+
+   ```sh
+   mvn -pl simulator -am clean package
+   ```
+
+2. Build the Docker image:
+
+   ```sh
+   docker build -t smarthome-simulator simulator
+   ```
+
+3. Run the simulator inside Docker:
+
+   ```sh
+   docker run --rm --name smarthome-simulator smarthome-simulator
+   ```
+
+4. Stop the simulator:
+
+   ```sh
+   docker stop smarthome-simulator
+   ```
+
+### MQTT configuration
+
+| Environment variable | Default | Purpose |
+|---|---|---|
+| `MQTT_BROKER` | `tcp://broker.hivemq.com:1883` | MQTT broker connection |
+| `TOPIC_ROOT` | `smarthome` | Root for light MQTT topics |
+
+To explicitly configure the simulator:
+
+```sh
+docker run --rm --name smarthome-simulator \
+  -e MQTT_BROKER=tcp://broker.hivemq.com:1883 \
+  -e TOPIC_ROOT=smarthome \
+  smarthome-simulator
+```
+
+The simulator supports the light and thermostat commands described
+in the MQTT topics and payloads section above. Status messages are
+published with QoS 1 and retained so that subscribers can receive
+the last reported device state.
+
+### Verify simulator functionality
+
+- Start the simulator inside Docker.
+- Launch the Swing dashboard.
+- Turn the living room, bedroom, and kitchen lights ON and OFF.
+- Verify that the dashboard displays the updated states and that
+  the simulator logs the published MQTT status messages.
+- Send thermostat commands using an MQTT client and verify the
+  resulting temperatures in NORMAL and ENERGY_SAVING modes.
+
+View simulator logs from another terminal:
+
+```sh
+docker logs -f smarthome-simulator
+```
+
+### Tests
+
+17 JUnit 5 tests cover light state changes, thermostat validation,
+device creation, and thermostat controller integration.
+
+Run simulator tests from the repository root:
+
+```sh
+mvn -pl simulator -am test
+```
+
+Manual integration testing verified all three room lights and both
+thermostat modes while the simulator was running inside Docker.
+
+### Known limitations
+
+- Thermostat MQTT topics currently require the default `smarthome`
+  topic root.
+- Device states are simulated rather than obtained from physical
+  smart home devices.
 
 ## Release
 

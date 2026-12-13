@@ -24,6 +24,7 @@ import edu.calpoly.csc3100.smarthome.simulator.device.DeviceThermostatController
  *
  * @author Marcus Hauen-Limkilde (module skeleton)
  * @author Srinitya Doppalapudi
+ * @version 1.0
  */
 public final class SimulatorMain {
 
