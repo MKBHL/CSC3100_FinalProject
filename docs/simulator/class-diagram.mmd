@@ -1,0 +1,81 @@
+classDiagram
+direction LR
+
+class SimulatorMain {
+    -String DEFAULT_BROKER$
+    -String DEFAULT_ROOT$
+    -List~String~ ROOMS$
+    -ObjectMapper JSON$
+    -int QOS$
+    -SimulatorMain()
+    +main(String[] args) void$
+    -publishLightStatus(MqttClient client, String topic, Light light) void$
+}
+
+class DeviceFactory {
+    +createDevice(String type, String room) SmartDevice$
+}
+
+class SmartDevice {
+    <<interface>>
+    +getRoom() String
+    +getType() String
+    +getState() String
+}
+
+class Light {
+    -String room
+    -boolean on
+    +Light(String room)
+    +getRoom() String
+    +getType() String
+    +getState() String
+    +setState(String state) void
+}
+
+class Thermostat {
+    -String room
+    -double temperature
+    +Thermostat(String room)
+    +getRoom() String
+    +getType() String
+    +getState() String
+    +getTemperature() double
+    +setTemperature(double temperature) void
+}
+
+class DeviceThermostatController {
+    -Thermostat device
+    +DeviceThermostatController(Thermostat device)
+    +applyStrategy(double requestedTemperature) double
+}
+
+class ThermostatController {
+    <<external>>
+}
+
+class TemperatureMQTTHandler {
+    <<external>>
+}
+
+class NormalMode {
+    <<external>>
+}
+
+Light ..|> SmartDevice : implements
+Thermostat ..|> SmartDevice : implements
+
+DeviceFactory ..> Light : creates
+DeviceFactory ..> Thermostat : creates
+DeviceFactory ..> SmartDevice : returns
+
+SimulatorMain ..> DeviceFactory : uses
+SimulatorMain ..> Light : uses
+SimulatorMain ..> Thermostat : uses
+SimulatorMain ..> DeviceThermostatController : creates
+SimulatorMain ..> TemperatureMQTTHandler : creates
+SimulatorMain ..> ThermostatController : uses
+
+DeviceThermostatController --|> ThermostatController : extends
+DeviceThermostatController --> "1" Thermostat : updates
+DeviceThermostatController ..> NormalMode : creates
