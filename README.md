@@ -273,8 +273,11 @@ View simulator logs from another terminal:
 ```sh
 docker logs -f smarthome-simulator
 ```
+### Design
 
-### Tests
+![Simulator class diagram](docs/simulator/class-diagram.png)
+
+### Tests and Metrics 
 
 17 JUnit 5 tests cover light state changes, thermostat validation,
 device creation, and thermostat controller integration.
@@ -287,6 +290,8 @@ mvn -pl simulator -am test
 
 Manual integration testing verified all three room lights and both
 thermostat modes while the simulator was running inside Docker.
+
+Metrics (A, I, D, CC): see 'docs/simulator/metrics.md'.
 
 ### Known limitations
 
