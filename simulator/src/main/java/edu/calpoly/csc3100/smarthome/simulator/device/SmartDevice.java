@@ -4,6 +4,7 @@ package edu.calpoly.csc3100.smarthome.simulator.device;
  * Defines common operations for simulated smart home devices.
  *
  * @author Srinitya Doppalapudi
+ * @version 1.0
  */
 public interface SmartDevice {
 

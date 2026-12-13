@@ -7,6 +7,7 @@ import edu.calpoly.csc3100.smarthome.temperature.ThermostatController;
  * Connects temperature automation to the simulated thermostat.
  *
  * @author Srinitya Doppalapudi
+ * @version 1.0
  */
 public class DeviceThermostatController extends ThermostatController {
 

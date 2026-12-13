@@ -4,6 +4,7 @@ package edu.calpoly.csc3100.smarthome.simulator.device;
  * Represents a simulated smart home light.
  *
  * @author Srinitya Doppalapudi
+ * @version 1.0
  */
 public class Light implements SmartDevice {
 
