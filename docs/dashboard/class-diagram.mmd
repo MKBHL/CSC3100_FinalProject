@@ -10,10 +10,14 @@ classDiagram
 
     class DashboardFrame {
         -Map~String, RoomLightPanel~ roomPanels
+        -ThermostatPanel thermostatPanel
         -JLabel connectionLabel
         -JLabel activityLabel
+        -Consumer~String~ toggleHandler
+        -ThermostatPanel.CommandHandler thermostatHandler
         +bindController(DashboardController controller)
         +updateRoomState(String room, LightState state)
+        +updateThermostat(ThermostatStatus status)
         +updateConnectionStatus(boolean connected, String detail)
         +showActivity(String message, boolean error)
     }
@@ -21,9 +25,7 @@ classDiagram
     class RoomLightPanel {
         -String roomKey
         -JLabel statusBadge
-        -JButton toggleButton
-        -JButton onButton
-        -JButton offButton
+        -LightSwitch lightSwitch
         -LightState currentState
         +roomKey() String
         +currentState() LightState
@@ -32,9 +34,35 @@ classDiagram
         +setControlsEnabled(boolean enabled)
     }
 
+    class LightSwitch {
+        -Runnable onClick
+        -LightState state
+        +doClick()
+        +setState(LightState newState)
+        +state() LightState
+        +setEnabled(boolean enabled)
+        #paintComponent(Graphics g)
+    }
+
+    class ThermostatPanel {
+        -JSpinner targetSpinner
+        -JSpinner currentSpinner
+        -JComboBox~ThermostatMode~ modeCombo
+        -JButton applyButton
+        -JLabel reportedLabel
+        +setStatus(ThermostatStatus status)
+        +setControlsEnabled(boolean enabled)
+    }
+
+    class ThermostatPanel_CommandHandler["ThermostatPanel.CommandHandler"] {
+        <<interface>>
+        +send(double target, double current, ThermostatMode mode)
+    }
+
     class DashboardView {
         <<interface>>
         +updateRoomState(String room, LightState state)
+        +updateThermostat(ThermostatStatus status)
         +updateConnectionStatus(boolean connected, String detail)
         +showActivity(String message, boolean error)
     }
@@ -46,10 +74,13 @@ classDiagram
         -DashboardView view
         -Executor uiExecutor
         -Map~String, LightState~ roomStates
+        -ThermostatStatus thermostatStatus
         +start()
         +roomState(String room) LightState
         +setLight(String room, LightState targetState)
         +toggleLight(String room)
+        +setThermostat(double target, double current, ThermostatMode mode)
+        +thermostatStatus() Optional~ThermostatStatus~
         +handleIncomingStatus(String topic, String payload) boolean
         +close()
     }
@@ -89,10 +120,12 @@ classDiagram
     class DashboardTopics {
         +String DEFAULT_BROKER$
         +String DEFAULT_ROOT$
+        +String THERMOSTAT_SET$
+        +String THERMOSTAT_STATUS$
         +List~String~ ROOMS$
         -String root
-        +brokerFromEnv()$ String
-        +rootFromEnv()$ String
+        +brokerFromEnv(Map env)$ String
+        +rootFromEnv(Map env)$ String
         +root() String
         +lightSet(String room) String
         +lightStatus(String room) String
@@ -105,6 +138,22 @@ classDiagram
         +parseStatusJson(String payload)$ Optional~LightState~
     }
 
+    class ThermostatPayloads {
+        +commandJson(double target, double current, ThermostatMode mode)$ String
+        +parseStatusJson(String payload)$ Optional~ThermostatStatus~
+        -fromJson(JsonNode root)$ Optional~ThermostatStatus~
+        -isSuccess(JsonNode status)$ boolean
+        -readTemperature(JsonNode node)$ OptionalDouble
+        -readMode(JsonNode node)$ Optional~ThermostatMode~
+        -requireFinite(double value, String name)$
+    }
+
+    class ThermostatStatus {
+        <<record>>
+        -double temperature
+        -ThermostatMode mode
+    }
+
     class LightState {
         <<enumeration>>
         UNKNOWN
@@ -113,22 +162,43 @@ classDiagram
         +fromWireValue(String raw)$ Optional~LightState~
     }
 
+    class ThermostatMode {
+        <<enumeration>>
+        NORMAL
+        ENERGY_SAVING
+    }
+
     DashboardMain ..> DashboardFrame : creates on EDT
     DashboardMain ..> DashboardController : wires
+    DashboardMain ..> DashboardTopics : creates
     DashboardMain ..> MqttCommandPublisher : creates
     DashboardMain ..> MqttStatusSubscriber : creates
     DashboardFrame ..|> DashboardView
-    DashboardFrame *-- RoomLightPanel : 3 room cards
+    DashboardFrame *-- "3" RoomLightPanel : room cards
+    DashboardFrame *-- "1" ThermostatPanel
+    DashboardFrame --> ThermostatPanel_CommandHandler
+    DashboardFrame ..> DashboardController : binds
+    RoomLightPanel *-- LightSwitch
     RoomLightPanel --> LightState
+    LightSwitch --> LightState
+    ThermostatPanel --> ThermostatPanel_CommandHandler : invokes
+    ThermostatPanel ..> ThermostatStatus
+    ThermostatPanel --> ThermostatMode
     DashboardController --> DashboardView : updates via EDT
     DashboardController --> CommandPublisher : publishes commands
     DashboardController --> StatusSubscriber : registers observer
     DashboardController ..> StatusMessageObserver : observes status
     DashboardController --> DashboardTopics
-    DashboardController ..> LightPayloads : formats / parses JSON
     DashboardController --> LightState
+    DashboardController --> ThermostatStatus
+    DashboardController ..> ThermostatMode
+    DashboardController ..> LightPayloads : formats / parses JSON
+    DashboardController ..> ThermostatPayloads : formats / parses JSON
     MqttCommandPublisher ..|> CommandPublisher
     MqttStatusSubscriber ..|> StatusSubscriber
     MqttStatusSubscriber --> StatusMessageObserver : notifies
     MqttStatusSubscriber --> DashboardTopics
     LightPayloads ..> LightState
+    ThermostatPayloads ..> ThermostatStatus
+    ThermostatPayloads ..> ThermostatMode
+    ThermostatStatus --> ThermostatMode
