@@ -5,8 +5,6 @@ thermostat from a Java Swing dashboard and from an AI assistant. Independent Jav
 communicate through MQTT; the device simulator runs in Docker; a local Java MCP server lets the
 AI act on the real system.
 
-> Sections marked *TODO (owner)* are filled in by the teammate who owns that part.
-
 ## Team
 
 | Member | GitHub | Subsystem |
