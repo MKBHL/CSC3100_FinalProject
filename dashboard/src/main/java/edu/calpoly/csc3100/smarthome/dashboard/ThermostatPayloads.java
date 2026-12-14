@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalDouble;
 
 /**
  * Serializes thermostat commands and parses thermostat status payloads, matching the
@@ -48,21 +49,43 @@ public final class ThermostatPayloads {
       return Optional.empty();
     }
     try {
-      JsonNode root = JSON.readTree(payload);
-      if (root == null || !root.isObject()) {
-        return Optional.empty();
-      }
-      JsonNode temp = root.get("temperature");
-      JsonNode mode = root.get("mode");
-      JsonNode status = root.get("status");
-      if (temp == null || !temp.isNumber() || !Double.isFinite(temp.asDouble())
-          || mode == null || !mode.isTextual()
-          || (status != null && !"SUCCESS".equals(status.asText()))) {
-        return Optional.empty();
-      }
-      return Optional.of(
-          new ThermostatStatus(temp.asDouble(), ThermostatMode.valueOf(mode.asText())));
-    } catch (JacksonException | IllegalArgumentException e) {
+      return fromJson(JSON.readTree(payload));
+    } catch (JacksonException e) {
+      return Optional.empty();
+    }
+  }
+
+  private static Optional<ThermostatStatus> fromJson(JsonNode root) {
+    if (root == null || !root.isObject() || !isSuccess(root.get("status"))) {
+      return Optional.empty();
+    }
+    OptionalDouble temperature = readTemperature(root.get("temperature"));
+    Optional<ThermostatMode> mode = readMode(root.get("mode"));
+    if (temperature.isEmpty() || mode.isEmpty()) {
+      return Optional.empty();
+    }
+    return Optional.of(new ThermostatStatus(temperature.getAsDouble(), mode.get()));
+  }
+
+  /** A missing {@code status} field is accepted; a present one must be {@code SUCCESS}. */
+  private static boolean isSuccess(JsonNode status) {
+    return status == null || "SUCCESS".equals(status.asText());
+  }
+
+  private static OptionalDouble readTemperature(JsonNode node) {
+    if (node == null || !node.isNumber() || !Double.isFinite(node.asDouble())) {
+      return OptionalDouble.empty();
+    }
+    return OptionalDouble.of(node.asDouble());
+  }
+
+  private static Optional<ThermostatMode> readMode(JsonNode node) {
+    if (node == null || !node.isTextual()) {
+      return Optional.empty();
+    }
+    try {
+      return Optional.of(ThermostatMode.valueOf(node.asText()));
+    } catch (IllegalArgumentException e) {
       return Optional.empty();
     }
   }
