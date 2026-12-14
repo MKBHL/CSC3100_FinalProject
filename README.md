@@ -356,6 +356,19 @@ Metrics (A, I, D, CC): see 'docs/simulator/metrics.md'.
 - Device states are simulated rather than obtained from physical
   smart home devices.
 
+## Temperature automation
+
+*Owner: Anthony · module `temperature`*
+
+The simulator delegates thermostat commands to this library, which applies the selected
+temperature-control strategy.
+
+### Design
+
+![Temperature class diagram](docs/temperature/temperatureUML.png)
+
+### Tests and metrics
+
 Metrics (A, I, D, CC): see [docs/temperature/metrics.md](docs/temperature/metrics.md).
 
 ## Release
