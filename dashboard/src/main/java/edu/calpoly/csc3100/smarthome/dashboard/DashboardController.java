@@ -12,8 +12,8 @@ import java.util.concurrent.Executor;
  * Coordinates user actions from the Swing UI with MQTT command publishing and routes incoming
  * MQTT status updates back onto the Swing Event Dispatch Thread (EDT).
  *
- * <p>Note (Issue #36 / #17): thermostat command/status routing is deferred until the
- * {@code temperature} module defines its MQTT topics and JSON schema.
+ * <p>Also routes thermostat commands to {@link DashboardTopics#THERMOSTAT_SET} and thermostat
+ * status from {@link DashboardTopics#THERMOSTAT_STATUS}.
  *
  * @author Tobin Discoe
  * @version 1.0
@@ -25,6 +25,7 @@ public final class DashboardController implements AutoCloseable {
   private final DashboardView view;
   private final Executor uiExecutor;
   private final Map<String, LightState> roomStates = new ConcurrentHashMap<>();
+  private volatile ThermostatStatus thermostatStatus;
 
   public DashboardController(
       DashboardTopics topics,
@@ -76,6 +77,27 @@ public final class DashboardController implements AutoCloseable {
     }
   }
 
+  /** Returns the latest confirmed thermostat status, or empty until the simulator reports one. */
+  public Optional<ThermostatStatus> thermostatStatus() {
+    return Optional.ofNullable(thermostatStatus);
+  }
+
+  /**
+   * Publishes a thermostat command. Invalid input and publish failures are reported to the view
+   * instead of thrown, since this is called from Swing button handlers.
+   */
+  public void setThermostat(double target, double current, ThermostatMode mode) {
+    String topic = DashboardTopics.THERMOSTAT_SET;
+    try {
+      publisher.publish(topic, ThermostatPayloads.commandJson(target, current, mode));
+      uiExecutor.execute(() -> view.showActivity(
+          "Sent thermostat " + target + " °F (" + mode + ") to " + topic, false));
+    } catch (RuntimeException e) {
+      uiExecutor.execute(() ->
+          view.showActivity("Thermostat command failed: " + e.getMessage(), true));
+    }
+  }
+
   /**
    * Toggles a room's light based on its last reported state: sends {@code OFF} if currently
    * reported {@code ON}, otherwise sends {@code ON}.
@@ -90,9 +112,12 @@ public final class DashboardController implements AutoCloseable {
    * Processes one incoming MQTT message. Safely ignores unknown topics or malformed JSON and
    * marshals valid UI updates onto {@code uiExecutor} (the Swing EDT in production).
    *
-   * @return {@code true} if the message was a valid room light status update
+   * @return {@code true} if the message was a valid light or thermostat status update
    */
   public boolean handleIncomingStatus(String topic, String payload) {
+    if (DashboardTopics.THERMOSTAT_STATUS.equals(topic)) {
+      return handleThermostatStatus(payload);
+    }
     Optional<String> roomOpt = topics.roomFromLightStatusTopic(topic);
     if (roomOpt.isEmpty()) {
       return false;
@@ -107,6 +132,21 @@ public final class DashboardController implements AutoCloseable {
     uiExecutor.execute(() -> {
       view.updateRoomState(room, state);
       view.showActivity("Status update: " + room + " is " + state, false);
+    });
+    return true;
+  }
+
+  private boolean handleThermostatStatus(String payload) {
+    Optional<ThermostatStatus> statusOpt = ThermostatPayloads.parseStatusJson(payload);
+    if (statusOpt.isEmpty()) {
+      return false;
+    }
+    ThermostatStatus status = statusOpt.get();
+    thermostatStatus = status;
+    uiExecutor.execute(() -> {
+      view.updateThermostat(status);
+      view.showActivity("Thermostat reported " + status.temperature() + " °F ("
+          + status.mode() + ")", false);
     });
     return true;
   }

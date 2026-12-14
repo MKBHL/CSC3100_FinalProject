@@ -48,8 +48,14 @@ class DashboardControllerTest {
 
   private static final class RecordingView implements DashboardView {
     private final Map<String, LightState> displayedStates = new HashMap<>();
+    private ThermostatStatus thermostat;
     private String lastActivity;
     private boolean lastError;
+
+    @Override
+    public void updateThermostat(ThermostatStatus status) {
+      this.thermostat = status;
+    }
 
     @Override
     public void updateRoomState(String room, LightState state) {
@@ -200,6 +206,9 @@ class DashboardControllerTest {
       }
 
       @Override
+      public void updateThermostat(ThermostatStatus status) { }
+
+      @Override
       public void updateConnectionStatus(boolean connected, String detail) { }
 
       @Override
@@ -243,6 +252,61 @@ class DashboardControllerTest {
     });
 
     assertEquals(List.of("TOGGLE", "SET:ON", "SET:OFF"), actions);
+  }
+
+  @Test
+  void setThermostatPublishesTemperatureModuleContract() {
+    controller.setThermostat(72.0, 68.0, ThermostatMode.ENERGY_SAVING);
+    assertEquals(List.of(new PublishedCommand("smarthome/thermostat/set",
+        "{\"temperature\":72.0,\"currentTemperature\":68.0,\"mode\":\"ENERGY_SAVING\"}")),
+        published);
+    assertFalse(view.lastError);
+  }
+
+  @Test
+  void invalidThermostatCommandIsReportedNotThrownOrPublished() {
+    assertDoesNotThrow(() -> controller.setThermostat(Double.NaN, 68.0, ThermostatMode.NORMAL));
+    assertDoesNotThrow(() -> controller.setThermostat(72.0, 68.0, null));
+    assertTrue(published.isEmpty());
+    assertTrue(view.lastError);
+  }
+
+  @Test
+  void thermostatStatusUpdatesModelAndViewAndIgnoresInvalidTraffic() {
+    assertTrue(controller.thermostatStatus().isEmpty());
+    subscriber.deliver("smarthome/thermostat/status",
+        "{\"temperature\":66.0,\"mode\":\"ENERGY_SAVING\",\"status\":\"SUCCESS\"}");
+    ThermostatStatus expected = new ThermostatStatus(66.0, ThermostatMode.ENERGY_SAVING);
+    assertEquals(expected, controller.thermostatStatus().orElseThrow());
+    assertEquals(expected, view.thermostat);
+
+    assertFalse(controller.handleIncomingStatus("smarthome/thermostat/status", "bad-json"));
+    assertFalse(controller.handleIncomingStatus("smarthome/thermostat/status",
+        "{\"temperature\":70.0,\"mode\":\"TURBO\"}"));
+    assertFalse(controller.handleIncomingStatus("smarthome/thermostat/set",
+        "{\"temperature\":70.0,\"mode\":\"NORMAL\"}"));
+    assertEquals(expected, view.thermostat);
+  }
+
+  @Test
+  void thermostatPanelDisplaysStatusAndFiresApply() throws Exception {
+    List<String> sent = new ArrayList<>();
+    SwingUtilities.invokeAndWait(() -> {
+      ThermostatPanel panel = new ThermostatPanel(
+          (target, current, mode) -> sent.add(target + "/" + current + "/" + mode));
+      assertEquals("Reported: UNKNOWN", panel.reportedText());
+      assertFalse(panel.applyButton().isEnabled());
+
+      panel.setControlsEnabled(true);
+      panel.setStatus(new ThermostatStatus(66.0, ThermostatMode.ENERGY_SAVING));
+      assertTrue(panel.reportedText().contains("66.0"));
+      assertTrue(panel.reportedText().contains("ENERGY_SAVING"));
+
+      panel.targetSpinner().setValue(75.0);
+      panel.modeCombo().setSelectedItem(ThermostatMode.NORMAL);
+      panel.applyButton().doClick();
+    });
+    assertEquals(List.of("75.0/68.0/NORMAL"), sent);
   }
 
   @Test

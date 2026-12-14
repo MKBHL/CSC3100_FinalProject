@@ -12,6 +12,9 @@ public interface DashboardView {
   /** Updates the displayed status badge for one room's light. */
   void updateRoomState(String room, LightState state);
 
+  /** Updates the displayed confirmed thermostat set point and mode. */
+  void updateThermostat(ThermostatStatus status);
+
   /** Updates the broker connection status banner. */
   void updateConnectionStatus(boolean connected, String detail);
 

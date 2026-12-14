@@ -12,8 +12,9 @@ import java.util.Optional;
  * commands are published to {@code <root>/<room>/light/set} (QoS 1, non-retained) and status
  * updates arrive on {@code <root>/<room>/light/status} (QoS 1, retained).
  *
- * <p>Thermostat topic and payload contracts are defined by the {@code temperature} module;
- * thermostat routing and presentation are not yet implemented in the dashboard.
+ * <p>Thermostat topics are fixed by the {@code temperature} module and do not use the
+ * configurable root: commands go to {@link #THERMOSTAT_SET} and status arrives on
+ * {@link #THERMOSTAT_STATUS} (QoS 1, retained).
  *
  * @author Tobin Discoe
  * @version 1.0
@@ -21,6 +22,8 @@ import java.util.Optional;
 public final class DashboardTopics {
   public static final String DEFAULT_BROKER = "tcp://broker.hivemq.com:1883";
   public static final String DEFAULT_ROOT = "smarthome";
+  public static final String THERMOSTAT_SET = "smarthome/thermostat/set";
+  public static final String THERMOSTAT_STATUS = "smarthome/thermostat/status";
   public static final List<String> ROOMS = List.of("livingroom", "bedroom", "kitchen");
 
   private final String root;
