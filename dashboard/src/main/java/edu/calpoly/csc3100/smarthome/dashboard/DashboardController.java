@@ -12,8 +12,8 @@ import java.util.concurrent.Executor;
  * Coordinates user actions from the Swing UI with MQTT command publishing and routes incoming
  * MQTT status updates back onto the Swing Event Dispatch Thread (EDT).
  *
- * <p>Also routes thermostat commands to {@link DashboardTopics#THERMOSTAT_SET} and thermostat
- * status from {@link DashboardTopics#THERMOSTAT_STATUS}.
+ * <p>Also routes thermostat commands to {@link DashboardTopics#thermostatSet()} and thermostat
+ * status from {@link DashboardTopics#thermostatStatus()}.
  *
  * @author Tobin Discoe
  * @version 1.0
@@ -87,7 +87,7 @@ public final class DashboardController implements AutoCloseable {
    * instead of thrown, since this is called from Swing button handlers.
    */
   public void setThermostat(double target, double current, ThermostatMode mode) {
-    String topic = DashboardTopics.THERMOSTAT_SET;
+    String topic = topics.thermostatSet();
     try {
       publisher.publish(topic, ThermostatPayloads.commandJson(target, current, mode));
       uiExecutor.execute(() -> view.showActivity(
@@ -115,7 +115,7 @@ public final class DashboardController implements AutoCloseable {
    * @return {@code true} if the message was a valid light or thermostat status update
    */
   public boolean handleIncomingStatus(String topic, String payload) {
-    if (DashboardTopics.THERMOSTAT_STATUS.equals(topic)) {
+    if (topics.thermostatStatus().equals(topic)) {
       return handleThermostatStatus(payload);
     }
     Optional<String> roomOpt = topics.roomFromLightStatusTopic(topic);

@@ -35,6 +35,11 @@ public final class ThermostatPanel extends JPanel {
   private final JLabel reportedLabel;
 
   public ThermostatPanel(CommandHandler onApply) {
+    this(DashboardTopics.DEFAULT_ROOT, onApply);
+  }
+
+  public ThermostatPanel(String topicRoot, CommandHandler onApply) {
+    Objects.requireNonNull(topicRoot, "topicRoot must not be null");
     Objects.requireNonNull(onApply, "onApply must not be null");
     setLayout(new BorderLayout(8, 8));
     setBackground(new Color(250, 251, 252));
@@ -44,7 +49,7 @@ public final class ThermostatPanel extends JPanel {
 
     JLabel title = new JLabel("Thermostat");
     title.setFont(title.getFont().deriveFont(Font.BOLD, 15f));
-    JLabel topic = new JLabel("smarthome/thermostat/*");
+    JLabel topic = new JLabel(topicRoot + "/thermostat/*");
     topic.setFont(topic.getFont().deriveFont(Font.PLAIN, 11f));
     topic.setForeground(new Color(100, 116, 139));
     JPanel header = new JPanel(new BorderLayout(8, 0));

@@ -189,7 +189,7 @@ A resizable Java Swing desktop dashboard that displays live reported states and 
 `<root>/<room>/light/set` (QoS 1, non-retained), and device state badges reflect only confirmed
 messages arriving on `<root>/<room>/light/status` (QoS 1, retained). The *Thermostat* card sends a
 target temperature, current temperature and mode (`NORMAL` / `ENERGY_SAVING`) to
-`smarthome/thermostat/set` and shows the confirmed set point from `smarthome/thermostat/status`.
+`<root>/thermostat/set` and shows the confirmed set point from `<root>/thermostat/status`.
 
 ### Build and run
 
@@ -219,15 +219,15 @@ subscribe to `<root>/#`:
 - Publishing `{"state":"ON"}` (retained) to `<root>/livingroom/light/status` immediately updates the
   *Living Room* badge to `ON` in the Swing window (as well as on fresh dashboard startups).
 - Clicking **Apply** on the *Thermostat* card publishes
-  `{"temperature":72.0,"currentTemperature":68.0,"mode":"NORMAL"}` to `smarthome/thermostat/set`;
+  `{"temperature":72.0,"currentTemperature":68.0,"mode":"NORMAL"}` to `<root>/thermostat/set`;
   publishing `{"temperature":66.0,"mode":"ENERGY_SAVING","status":"SUCCESS"}` to
-  `smarthome/thermostat/status` updates the card's *Reported* line.
+  `<root>/thermostat/status` updates the card's *Reported* line.
 
 ### Design
 
 ![Swing dashboard class diagram](docs/dashboard/class-diagram.png)
 
-- **Observer:** `MqttStatusSubscriber` subscribes to `<root>/+/light/status` and `smarthome/thermostat/status` (and re-subscribes on
+- **Observer:** `MqttStatusSubscriber` subscribes to `<root>/+/light/status` and `<root>/thermostat/status` (and re-subscribes on
   automatic reconnect via `MqttCallbackExtended`), pushing each incoming status payload to a
   `StatusMessageObserver` implemented by `DashboardController`.
 - **Programming to interfaces (MVC separation):** `DashboardController` depends on
@@ -249,8 +249,6 @@ Metrics (A, I, D, CC): see [docs/dashboard/metrics.md](docs/dashboard/metrics.md
 
 ### Known limitations
 
-- Thermostat topics in the dashboard currently use the default `smarthome` root, so
-  `TOPIC_ROOT` does not yet isolate dashboard thermostat traffic on the public broker.
 - Like `mcp-server`, each room card shows the last *reported* status on `<root>/<room>/light/status`;
   if the simulator is offline, clicking the switch publishes the command, while the badge and switch wait
   for confirmation from the simulator.

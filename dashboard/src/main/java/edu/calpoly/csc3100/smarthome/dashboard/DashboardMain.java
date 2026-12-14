@@ -66,7 +66,7 @@ public final class DashboardMain {
           frame.updateConnectionStatus(
               true, "Connected to " + broker + " · topic root: " + topics.root());
           frame.showActivity("Subscribed to " + topics.allLightStatus() + " and "
-              + DashboardTopics.THERMOSTAT_STATUS, false);
+              + topics.thermostatStatus(), false);
         });
         controller.start();
       } catch (MqttException | RuntimeException e) {

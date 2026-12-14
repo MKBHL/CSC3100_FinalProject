@@ -293,6 +293,8 @@ class DashboardControllerTest {
         "{\"temperature\":70.0,\"mode\":\"TURBO\"}"));
     assertFalse(controller.handleIncomingStatus("smarthome/thermostat/set",
         "{\"temperature\":70.0,\"mode\":\"NORMAL\"}"));
+    assertFalse(controller.handleIncomingStatus("other/thermostat/status",
+        "{\"temperature\":70.0,\"mode\":\"NORMAL\",\"status\":\"SUCCESS\"}"));
     assertEquals(expected, view.thermostat);
   }
 

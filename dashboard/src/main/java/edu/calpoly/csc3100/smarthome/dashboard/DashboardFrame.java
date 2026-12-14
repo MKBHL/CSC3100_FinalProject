@@ -73,6 +73,7 @@ public final class DashboardFrame extends JFrame implements DashboardView {
     }
     centerContainer.add(roomsGrid, BorderLayout.CENTER);
     thermostatPanel = new ThermostatPanel(
+        topics.root(),
         (target, current, mode) -> thermostatHandler.send(target, current, mode));
     centerContainer.add(thermostatPanel, BorderLayout.SOUTH);
     rootPanel.add(centerContainer, BorderLayout.CENTER);

@@ -79,7 +79,7 @@ public final class MqttStatusSubscriber implements StatusSubscriber {
   private void subscribeFilter() {
     try {
       client.subscribe(
-          new String[] {topics.allLightStatus(), DashboardTopics.THERMOSTAT_STATUS},
+          new String[] {topics.allLightStatus(), topics.thermostatStatus()},
           new int[] {1, 1});
     } catch (MqttException e) {
       throw new IllegalStateException("Failed to subscribe to MQTT status topics: " + e.getMessage(), e);

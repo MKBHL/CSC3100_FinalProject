@@ -39,6 +39,8 @@ class DashboardTopicsTest {
     assertEquals("team4/livingroom/light/set", topics.lightSet("livingroom"));
     assertEquals("team4/bedroom/light/status", topics.lightStatus("bedroom"));
     assertEquals("team4/+/light/status", topics.allLightStatus());
+    assertEquals("team4/thermostat/set", topics.thermostatSet());
+    assertEquals("team4/thermostat/status", topics.thermostatStatus());
   }
 
   @Test

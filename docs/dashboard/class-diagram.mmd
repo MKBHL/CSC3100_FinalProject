@@ -120,8 +120,6 @@ classDiagram
     class DashboardTopics {
         +String DEFAULT_BROKER$
         +String DEFAULT_ROOT$
-        +String THERMOSTAT_SET$
-        +String THERMOSTAT_STATUS$
         +List~String~ ROOMS$
         -String root
         +brokerFromEnv(Map env)$ String
@@ -130,6 +128,8 @@ classDiagram
         +lightSet(String room) String
         +lightStatus(String room) String
         +allLightStatus() String
+        +thermostatSet() String
+        +thermostatStatus() String
         +roomFromLightStatusTopic(String topic) Optional~String~
     }
 
