@@ -94,15 +94,15 @@ mvn -B verify          # builds and tests every module (same command CI runs)
 ## MQTT topics and payloads
 
 Broker: `tcp://broker.hivemq.com:1883` (override with `MQTT_BROKER`).
-Light topics start with a team root (`TOPIC_ROOT`, default `smarthome`). Thermostat topics use the
-fixed `smarthome` root. Rooms: `livingroom`, `bedroom`, `kitchen`.
+Light and thermostat topics start with a shared team root (`TOPIC_ROOT`, default `smarthome`).
+Rooms: `livingroom`, `bedroom`, `kitchen`.
 
 | Topic | Payload | Publisher → Subscriber | QoS / retained |
 |---|---|---|---|
 | `<root>/<room>/light/set` | `{"state":"ON"}` or `{"state":"OFF"}` | Dashboard, MCP server → Simulator | 1 / no |
 | `<root>/<room>/light/status` | `{"state":"ON"}` or `{"state":"OFF"}` | Simulator → Dashboard, MCP server | 1 / yes |
-| `smarthome/thermostat/set` | `{"temperature":72.0,"currentTemperature":68.0,"mode":"ENERGY_SAVING"}` | Dashboard → Simulator | 1 / no |
-| `smarthome/thermostat/status` | `{"temperature":66.0,"mode":"ENERGY_SAVING","status":"SUCCESS"}` | Simulator → Dashboard | 1 / yes |
+| `<root>/thermostat/set` | `{"temperature":72.0,"currentTemperature":68.0,"mode":"ENERGY_SAVING"}` | Dashboard → Simulator | 1 / no |
+| `<root>/thermostat/status` | `{"temperature":66.0,"mode":"ENERGY_SAVING","status":"SUCCESS"}` | Simulator → Dashboard | 1 / yes |
 
 Commands are not retained (a replayed "ON" would re-fire on reconnect). Status is retained so a
 newly started app gets the current state immediately.
@@ -249,8 +249,8 @@ Metrics (A, I, D, CC): see [docs/dashboard/metrics.md](docs/dashboard/metrics.md
 
 ### Known limitations
 
-- Thermostat topics always use the `smarthome` root (fixed by the `temperature` module), so
-  `TOPIC_ROOT` does not isolate thermostat traffic on the public broker.
+- Thermostat topics in the dashboard currently use the default `smarthome` root, so
+  `TOPIC_ROOT` does not yet isolate dashboard thermostat traffic on the public broker.
 - Like `mcp-server`, each room card shows the last *reported* status on `<root>/<room>/light/status`;
   if the simulator is offline, clicking the switch publishes the command, while the badge and switch wait
   for confirmation from the simulator.
@@ -354,6 +354,8 @@ Metrics (A, I, D, CC): see 'docs/simulator/metrics.md'.
   topic root.
 - Device states are simulated rather than obtained from physical
   smart home devices.
+
+Metrics (A, I, D, CC): see [docs/temperature/metrics.md](docs/temperature/metrics.md).
 
 ## Release
 
