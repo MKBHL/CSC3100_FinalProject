@@ -229,29 +229,37 @@ class DashboardControllerTest {
   }
 
   @Test
-  void roomLightPanelDisplaysStatesAndFiresControlCallbacks() throws Exception {
+  void roomLightPanelSwitchFollowsReportedStateAndFiresToggle() throws Exception {
     List<String> actions = new ArrayList<>();
     SwingUtilities.invokeAndWait(() -> {
       RoomLightPanel panel = new RoomLightPanel(
           "livingroom",
           "Living Room",
           "smarthome",
-          () -> actions.add("TOGGLE"),
-          state -> actions.add("SET:" + state));
+          () -> actions.add("TOGGLE"));
 
       assertEquals("UNKNOWN", panel.badgeText());
-      assertFalse(panel.toggleButton().isEnabled());
+      assertEquals(LightState.UNKNOWN, panel.lightSwitch().state());
+      assertFalse(panel.lightSwitch().isEnabled());
+
+      // Disabled switch ignores clicks.
+      panel.lightSwitch().doClick();
+      assertTrue(actions.isEmpty());
 
       panel.setControlsEnabled(true);
       panel.setLightState(LightState.ON);
       assertEquals("ON", panel.badgeText());
+      assertEquals(LightState.ON, panel.lightSwitch().state());
 
-      panel.toggleButton().doClick();
-      panel.onButton().doClick();
-      panel.offButton().doClick();
+      // Clicking requests a toggle but does not move the knob until status confirms it.
+      panel.lightSwitch().doClick();
+      assertEquals(LightState.ON, panel.lightSwitch().state());
+
+      panel.setLightState(LightState.OFF);
+      assertEquals(LightState.OFF, panel.lightSwitch().state());
     });
 
-    assertEquals(List.of("TOGGLE", "SET:ON", "SET:OFF"), actions);
+    assertEquals(List.of("TOGGLE"), actions);
   }
 
   @Test

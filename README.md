@@ -213,8 +213,9 @@ Open the [HiveMQ web client](https://www.hivemq.com/demos/websocket-client/), co
 subscribe to `<root>/#`:
 
 - Before any retained status exists, each room card displays `UNKNOWN`.
-- Clicking **ON**, **OFF**, or **Toggle** on a room card publishes `{"state":"ON"}` or
-  `{"state":"OFF"}` to `<root>/<room>/light/set`.
+- Clicking a room's ON/OFF switch publishes the opposite of its reported state (`{"state":"ON"}`
+  or `{"state":"OFF"}`) to `<root>/<room>/light/set`. The knob only moves once the simulator
+  confirms the new state on `<root>/<room>/light/status`.
 - Publishing `{"state":"ON"}` (retained) to `<root>/livingroom/light/status` immediately updates the
   *Living Room* badge to `ON` in the Swing window (as well as on fresh dashboard startups).
 - Clicking **Apply** on the *Thermostat* card publishes
@@ -242,7 +243,7 @@ subscribe to `<root>/#`:
 25 broker-independent JUnit 5 tests (`DashboardTopicsTest`, `LightPayloadsTest`,
 `ThermostatPayloadsTest`, `DashboardControllerTest`): environment overrides, light and thermostat
 command serialization, tolerant JSON parsing, `UNKNOWN` → `ON` → `OFF` toggle transitions,
-malformed/unknown topic rejection, EDT callback marshaling, and headless `RoomLightPanel` /
+malformed/unknown topic rejection, EDT callback marshaling, and headless `RoomLightPanel` switch /
 `ThermostatPanel` button dispatch.
 Metrics (A, I, D, CC): see [docs/dashboard/metrics.md](docs/dashboard/metrics.md).
 
@@ -251,7 +252,7 @@ Metrics (A, I, D, CC): see [docs/dashboard/metrics.md](docs/dashboard/metrics.md
 - Thermostat topics always use the `smarthome` root (fixed by the `temperature` module), so
   `TOPIC_ROOT` does not isolate thermostat traffic on the public broker.
 - Like `mcp-server`, each room card shows the last *reported* status on `<root>/<room>/light/status`;
-  if the simulator is offline, clicking a button publishes the command, while the status badge waits
+  if the simulator is offline, clicking the switch publishes the command, while the badge and switch wait
   for confirmation from the simulator.
 
 ## Device simulator and Docker

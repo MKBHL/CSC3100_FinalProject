@@ -14,7 +14,6 @@ import java.awt.event.WindowEvent;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
-import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 /**
@@ -36,7 +35,6 @@ public final class DashboardFrame extends JFrame implements DashboardView {
   private final JLabel connectionLabel;
   private final JLabel activityLabel;
   private volatile Consumer<String> toggleHandler = room -> { };
-  private volatile BiConsumer<String, LightState> setHandler = (room, state) -> { };
   private volatile ThermostatPanel.CommandHandler thermostatHandler = (t, c, m) -> { };
 
   public DashboardFrame(String brokerUrl, DashboardTopics topics, Runnable onWindowClose) {
@@ -69,8 +67,7 @@ public final class DashboardFrame extends JFrame implements DashboardView {
           room,
           title,
           topics.root(),
-          () -> toggleHandler.accept(room),
-          targetState -> setHandler.accept(room, targetState));
+          () -> toggleHandler.accept(room));
       roomPanels.put(room, card);
       roomsGrid.add(card);
     }
@@ -101,7 +98,6 @@ public final class DashboardFrame extends JFrame implements DashboardView {
   public void bindController(DashboardController controller) {
     Objects.requireNonNull(controller, "controller must not be null");
     this.toggleHandler = controller::toggleLight;
-    this.setHandler = controller::setLight;
     this.thermostatHandler = controller::setThermostat;
     for (RoomLightPanel panel : roomPanels.values()) {
       panel.setControlsEnabled(true);
