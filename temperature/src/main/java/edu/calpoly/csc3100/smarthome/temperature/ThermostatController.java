@@ -6,6 +6,7 @@ import java.util.Objects;
  * Applies the currently selected temperature-control strategy to requested setpoints.
  *
  * @author Anthony Soto
+ * @version 2.0
  */
 public class ThermostatController {
     private TemperatureStrategy strategy;

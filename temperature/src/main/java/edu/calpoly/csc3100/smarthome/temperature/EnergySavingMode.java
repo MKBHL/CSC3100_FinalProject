@@ -5,6 +5,7 @@ package edu.calpoly.csc3100.smarthome.temperature;
  * The adjusted target shifts away from the setpoint based on the current temperature.
  *
  * @author Anthony Soto
+ * @version 1.0
  */
 public class EnergySavingMode implements TemperatureStrategy {
     private static final double DEFAULT_TARGET_TEMPERATURE = 70.0;

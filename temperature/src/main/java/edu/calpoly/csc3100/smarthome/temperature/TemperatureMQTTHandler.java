@@ -11,22 +11,38 @@ import java.util.Objects;
  * Receives thermostat commands and publishes the resulting thermostat status.
  *
  * @author Anthony Soto
+ * @version 2.0
  */
 public final class TemperatureMQTTHandler implements AutoCloseable {
     private final IMqttClient client;
     private final ThermostatController controller;
+    private final MQTTTopics topics;
     private boolean subscribed;
 
     /**
-     * Creates a handler using the simulator's connected MQTT client.
+     * Creates a handler using the simulator's connected MQTT client and {TOPIC_ROOT}.
      *
      * @param client the connected MQTT client
      * @param controller the thermostat controller
-     * @throws NullPointerException if either argument is {@code null}
+     * @throws NullPointerException if either argument is {null}
      */
     public TemperatureMQTTHandler(IMqttClient client, ThermostatController controller) {
+        this(client, controller, new MQTTTopics(MQTTTopics.rootFromEnv()));
+    }
+
+    /**
+     * Creates a handler using an explicit MQTT topic root.
+     *
+     * @param client the connected MQTT client
+     * @param controller the thermostat controller
+     * @param topics the thermostat topic resolver
+     * @throws NullPointerException if an argument is {null}
+     */
+    public TemperatureMQTTHandler(
+            IMqttClient client, ThermostatController controller, MQTTTopics topics) {
         this.client = Objects.requireNonNull(client, "client must not be null");
         this.controller = Objects.requireNonNull(controller, "controller must not be null");
+        this.topics = Objects.requireNonNull(topics, "topics must not be null");
     }
 
     /**
@@ -42,7 +58,7 @@ public final class TemperatureMQTTHandler implements AutoCloseable {
             throw new IllegalStateException("MQTT client must be connected before subscribing.");
         }
         try {
-            client.subscribe(MQTTTopics.THERMOSTAT_COMMAND, MQTTTopics.QOS, this::handleCommand);
+            client.subscribe(topics.thermostatCommandTopic(), MQTTTopics.QOS, this::handleCommand);
             subscribed = true;
         } catch (MqttException e) {
             throw new IllegalStateException("Failed to subscribe to thermostat commands.", e);
@@ -56,7 +72,7 @@ public final class TemperatureMQTTHandler implements AutoCloseable {
         }
         try {
             if (client.isConnected()) {
-                client.unsubscribe(MQTTTopics.THERMOSTAT_COMMAND);
+                client.unsubscribe(topics.thermostatCommandTopic());
             }
             subscribed = false;
         } catch (MqttException e) {
@@ -65,7 +81,7 @@ public final class TemperatureMQTTHandler implements AutoCloseable {
     }
 
     private void handleCommand(String topic, MqttMessage message) throws Exception {
-        if (!MQTTTopics.THERMOSTAT_COMMAND.equals(topic)) {
+        if (!topics.thermostatCommandTopic().equals(topic)) {
             System.err.println("Rejected thermostat command on unexpected topic: " + topic);
             return;
         }
@@ -92,7 +108,7 @@ public final class TemperatureMQTTHandler implements AutoCloseable {
         statusMessage.setQos(MQTTTopics.QOS);
         statusMessage.setRetained(true);
         try {
-            client.publish(MQTTTopics.THERMOSTAT_STATUS, statusMessage);
+            client.publish(topics.thermostatStatusTopic(), statusMessage);
         } catch (MqttException e) {
             throw new IllegalStateException("Failed to publish thermostat status.", e);
         }
