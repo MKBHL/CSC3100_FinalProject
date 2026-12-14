@@ -187,7 +187,9 @@ Metrics (A, I, D, CC): see [docs/mcp-server/metrics.md](docs/mcp-server/metrics.
 A resizable Java Swing desktop dashboard that displays live reported states and controls room lights
 (`livingroom`, `bedroom`, and `kitchen`) over MQTT. Commands are published to
 `<root>/<room>/light/set` (QoS 1, non-retained), and device state badges reflect only confirmed
-messages arriving on `<root>/<room>/light/status` (QoS 1, retained).
+messages arriving on `<root>/<room>/light/status` (QoS 1, retained). The *Thermostat* card sends a
+target temperature, current temperature and mode (`NORMAL` / `ENERGY_SAVING`) to
+`<root>/thermostat/set` and shows the confirmed set point from `<root>/thermostat/status`.
 
 ### Build and run
 
@@ -211,16 +213,21 @@ Open the [HiveMQ web client](https://www.hivemq.com/demos/websocket-client/), co
 subscribe to `<root>/#`:
 
 - Before any retained status exists, each room card displays `UNKNOWN`.
-- Clicking **ON**, **OFF**, or **Toggle** on a room card publishes `{"state":"ON"}` or
-  `{"state":"OFF"}` to `<root>/<room>/light/set`.
+- Clicking a room's ON/OFF switch publishes the opposite of its reported state (`{"state":"ON"}`
+  or `{"state":"OFF"}`) to `<root>/<room>/light/set`. The knob only moves once the simulator
+  confirms the new state on `<root>/<room>/light/status`.
 - Publishing `{"state":"ON"}` (retained) to `<root>/livingroom/light/status` immediately updates the
   *Living Room* badge to `ON` in the Swing window (as well as on fresh dashboard startups).
+- Clicking **Apply** on the *Thermostat* card publishes
+  `{"temperature":72.0,"currentTemperature":68.0,"mode":"NORMAL"}` to `<root>/thermostat/set`;
+  publishing `{"temperature":66.0,"mode":"ENERGY_SAVING","status":"SUCCESS"}` to
+  `<root>/thermostat/status` updates the card's *Reported* line.
 
 ### Design
 
 ![Swing dashboard class diagram](docs/dashboard/class-diagram.png)
 
-- **Observer:** `MqttStatusSubscriber` subscribes to `<root>/+/light/status` (and re-subscribes on
+- **Observer:** `MqttStatusSubscriber` subscribes to `<root>/+/light/status` and `<root>/thermostat/status` (and re-subscribes on
   automatic reconnect via `MqttCallbackExtended`), pushing each incoming status payload to a
   `StatusMessageObserver` implemented by `DashboardController`.
 - **Programming to interfaces (MVC separation):** `DashboardController` depends on
@@ -233,19 +240,17 @@ subscribe to `<root>/#`:
 
 ### Tests and metrics
 
-17 broker-independent JUnit 5 tests (`DashboardTopicsTest`, `LightPayloadsTest`,
-`DashboardControllerTest`): environment overrides, command serialization, tolerant JSON parsing,
-`UNKNOWN` → `ON` → `OFF` toggle transitions, malformed/unknown topic rejection, EDT callback
-marshaling, and headless `RoomLightPanel` button dispatch.
+25 broker-independent JUnit 5 tests (`DashboardTopicsTest`, `LightPayloadsTest`,
+`ThermostatPayloadsTest`, `DashboardControllerTest`): environment overrides, light and thermostat
+command serialization, tolerant JSON parsing, `UNKNOWN` → `ON` → `OFF` toggle transitions,
+malformed/unknown topic rejection, EDT callback marshaling, and headless `RoomLightPanel` switch /
+`ThermostatPanel` button dispatch.
 Metrics (A, I, D, CC): see [docs/dashboard/metrics.md](docs/dashboard/metrics.md).
 
 ### Known limitations
 
-- **Thermostat dashboard controls pending (`temperature` module, Issues #17 / #36):** The
-  dashboard still has a reserved *Thermostat* panel note; its MQTT topic and payload contract is
-  defined by the `temperature` module, but dashboard routing and controls are not implemented.
 - Like `mcp-server`, each room card shows the last *reported* status on `<root>/<room>/light/status`;
-  if the simulator is offline, clicking a button publishes the command, while the status badge waits
+  if the simulator is offline, clicking the switch publishes the command, while the badge and switch wait
   for confirmation from the simulator.
 
 ## Device simulator and Docker

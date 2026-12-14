@@ -12,8 +12,9 @@ import java.util.Optional;
  * commands are published to {@code <root>/<room>/light/set} (QoS 1, non-retained) and status
  * updates arrive on {@code <root>/<room>/light/status} (QoS 1, retained).
  *
- * <p>Thermostat topic and payload contracts are defined by the {@code temperature} module;
- * thermostat routing and presentation are not yet implemented in the dashboard.
+ * <p>Thermostat topics share the same configurable root with the {@code temperature} module:
+ * commands go to {@link #thermostatSet()} ({@code <root>/thermostat/set}) and status arrives on
+ * {@link #thermostatStatus()} ({@code <root>/thermostat/status}, QoS 1, retained).
  *
  * @author Tobin Discoe
  * @version 1.0
@@ -77,6 +78,16 @@ public final class DashboardTopics {
   /** Wildcard subscription filter for all room light statuses: {@code <root>/+/light/status}. */
   public String allLightStatus() {
     return root + "/+/light/status";
+  }
+
+  /** Command topic for the thermostat: {@code <root>/thermostat/set}. */
+  public String thermostatSet() {
+    return root + "/thermostat/set";
+  }
+
+  /** Status topic for the thermostat: {@code <root>/thermostat/status}. */
+  public String thermostatStatus() {
+    return root + "/thermostat/status";
   }
 
   /** Returns the known room matching {@code <root>/<room>/light/status}, or empty if unrecognized. */

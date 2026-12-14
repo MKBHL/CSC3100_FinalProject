@@ -3,7 +3,6 @@ package edu.calpoly.csc3100.smarthome.dashboard;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
-import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
@@ -14,10 +13,9 @@ import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.util.Objects;
-import java.util.function.Consumer;
 
 /**
- * Swing card displaying one room's live light status badge and ON / OFF / Toggle controls.
+ * Swing card displaying one room's live light status badge and an ON/OFF slider switch.
  *
  * @author Tobin Discoe
  * @version 1.0
@@ -34,20 +32,16 @@ public final class RoomLightPanel extends JPanel {
 
   private final String roomKey;
   private final JLabel statusBadge;
-  private final JButton toggleButton;
-  private final JButton onButton;
-  private final JButton offButton;
+  private final LightSwitch lightSwitch;
   private LightState currentState = LightState.UNKNOWN;
 
   public RoomLightPanel(
       String roomKey,
       String displayName,
       String topicRoot,
-      Runnable onToggle,
-      Consumer<LightState> onSetState) {
+      Runnable onToggle) {
     this.roomKey = Objects.requireNonNull(roomKey);
     Objects.requireNonNull(onToggle);
-    Objects.requireNonNull(onSetState);
 
     setLayout(new BorderLayout(0, 12));
     setBackground(CARD_BG);
@@ -83,17 +77,10 @@ public final class RoomLightPanel extends JPanel {
     JPanel controls = new JPanel(new FlowLayout(FlowLayout.CENTER, 6, 0));
     controls.setOpaque(false);
 
-    toggleButton = new JButton("Toggle");
-    onButton = new JButton("ON");
-    offButton = new JButton("OFF");
-
-    toggleButton.addActionListener(e -> onToggle.run());
-    onButton.addActionListener(e -> onSetState.accept(LightState.ON));
-    offButton.addActionListener(e -> onSetState.accept(LightState.OFF));
-
-    controls.add(toggleButton);
-    controls.add(onButton);
-    controls.add(offButton);
+    lightSwitch = new LightSwitch(onToggle);
+    controls.add(new JLabel("OFF"));
+    controls.add(lightSwitch);
+    controls.add(new JLabel("ON"));
     add(controls, BorderLayout.SOUTH);
 
     setControlsEnabled(false);
@@ -115,6 +102,7 @@ public final class RoomLightPanel extends JPanel {
   /** Updates the visual status indicator for this room. Must be called on the Swing EDT. */
   public void setLightState(LightState state) {
     this.currentState = Objects.requireNonNull(state);
+    lightSwitch.setState(state);
     if (state == LightState.ON) {
       statusBadge.setText("ON");
       statusBadge.setBackground(BADGE_ON_BG);
@@ -130,22 +118,12 @@ public final class RoomLightPanel extends JPanel {
     }
   }
 
-  /** Enables or disables command buttons depending on whether a command publisher is ready. */
+  /** Enables or disables the switch depending on whether a command publisher is ready. */
   public void setControlsEnabled(boolean enabled) {
-    toggleButton.setEnabled(enabled);
-    onButton.setEnabled(enabled);
-    offButton.setEnabled(enabled);
+    lightSwitch.setEnabled(enabled);
   }
 
-  JButton toggleButton() {
-    return toggleButton;
-  }
-
-  JButton onButton() {
-    return onButton;
-  }
-
-  JButton offButton() {
-    return offButton;
+  LightSwitch lightSwitch() {
+    return lightSwitch;
   }
 }

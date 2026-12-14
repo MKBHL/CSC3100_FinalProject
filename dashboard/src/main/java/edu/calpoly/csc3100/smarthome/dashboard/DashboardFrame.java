@@ -14,13 +14,12 @@ import java.awt.event.WindowEvent;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
-import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 /**
  * Main resizable Java Swing window for the Smart Home Dashboard. Displays live light controls and
- * reported states for {@code livingroom}, {@code bedroom}, and {@code kitchen}, plus a reserved
- * thermostat section awaiting the {@code temperature} module's MQTT schema.
+ * reported states for {@code livingroom}, {@code bedroom}, and {@code kitchen}, plus thermostat
+ * controls and its confirmed set point.
  *
  * @author Tobin Discoe
  * @version 1.0
@@ -32,10 +31,11 @@ public final class DashboardFrame extends JFrame implements DashboardView {
       "kitchen", "Kitchen");
 
   private final Map<String, RoomLightPanel> roomPanels = new LinkedHashMap<>();
+  private final ThermostatPanel thermostatPanel;
   private final JLabel connectionLabel;
   private final JLabel activityLabel;
   private volatile Consumer<String> toggleHandler = room -> { };
-  private volatile BiConsumer<String, LightState> setHandler = (room, state) -> { };
+  private volatile ThermostatPanel.CommandHandler thermostatHandler = (t, c, m) -> { };
 
   public DashboardFrame(String brokerUrl, DashboardTopics topics, Runnable onWindowClose) {
     super("Mini Smart Home Dashboard");
@@ -43,8 +43,8 @@ public final class DashboardFrame extends JFrame implements DashboardView {
     Objects.requireNonNull(onWindowClose, "onWindowClose must not be null");
 
     setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-    setMinimumSize(new Dimension(720, 440));
-    setPreferredSize(new Dimension(860, 500));
+    setMinimumSize(new Dimension(760, 480));
+    setPreferredSize(new Dimension(880, 540));
     setResizable(true);
 
     JPanel rootPanel = new JPanel(new BorderLayout(16, 16));
@@ -67,13 +67,15 @@ public final class DashboardFrame extends JFrame implements DashboardView {
           room,
           title,
           topics.root(),
-          () -> toggleHandler.accept(room),
-          targetState -> setHandler.accept(room, targetState));
+          () -> toggleHandler.accept(room));
       roomPanels.put(room, card);
       roomsGrid.add(card);
     }
     centerContainer.add(roomsGrid, BorderLayout.CENTER);
-    centerContainer.add(buildThermostatPlaceholderPanel(), BorderLayout.SOUTH);
+    thermostatPanel = new ThermostatPanel(
+        topics.root(),
+        (target, current, mode) -> thermostatHandler.send(target, current, mode));
+    centerContainer.add(thermostatPanel, BorderLayout.SOUTH);
     rootPanel.add(centerContainer, BorderLayout.CENTER);
 
     activityLabel = new JLabel("Waiting for MQTT connection and retained device statuses...");
@@ -97,10 +99,16 @@ public final class DashboardFrame extends JFrame implements DashboardView {
   public void bindController(DashboardController controller) {
     Objects.requireNonNull(controller, "controller must not be null");
     this.toggleHandler = controller::toggleLight;
-    this.setHandler = controller::setLight;
+    this.thermostatHandler = controller::setThermostat;
     for (RoomLightPanel panel : roomPanels.values()) {
       panel.setControlsEnabled(true);
     }
+    thermostatPanel.setControlsEnabled(true);
+  }
+
+  @Override
+  public void updateThermostat(ThermostatStatus status) {
+    thermostatPanel.setStatus(status);
   }
 
   @Override
@@ -119,6 +127,7 @@ public final class DashboardFrame extends JFrame implements DashboardView {
     for (RoomLightPanel panel : roomPanels.values()) {
       panel.setControlsEnabled(connected);
     }
+    thermostatPanel.setControlsEnabled(connected);
   }
 
   @Override
@@ -136,27 +145,5 @@ public final class DashboardFrame extends JFrame implements DashboardView {
     header.add(heading, BorderLayout.NORTH);
     header.add(connectionLabel, BorderLayout.SOUTH);
     return header;
-  }
-
-  private static JPanel buildThermostatPlaceholderPanel() {
-    // TODO (Issue #36 / #17): Replace placeholder with live thermostat controls once the
-    // temperature module finalizes its MQTT topics and JSON payload format.
-    JPanel panel = new JPanel(new BorderLayout(8, 4));
-    panel.setBackground(new Color(250, 251, 252));
-    panel.setBorder(BorderFactory.createCompoundBorder(
-        BorderFactory.createLineBorder(new Color(216, 222, 228), 1, true),
-        BorderFactory.createEmptyBorder(12, 16, 12, 16)));
-
-    JLabel title = new JLabel("Thermostat");
-    title.setFont(title.getFont().deriveFont(Font.BOLD, 15f));
-
-    JLabel note = new JLabel(
-        "Pending temperature module MQTT topic & JSON payload contract (Issues #17, #36).");
-    note.setForeground(new Color(100, 116, 139));
-    note.setFont(note.getFont().deriveFont(Font.PLAIN, 12f));
-
-    panel.add(title, BorderLayout.NORTH);
-    panel.add(note, BorderLayout.CENTER);
-    return panel;
   }
 }

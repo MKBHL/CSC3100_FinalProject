@@ -13,7 +13,8 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * Eclipse Paho implementation of {@link StatusSubscriber}. Subscribes at QoS 1 so retained
+ * Eclipse Paho implementation of {@link StatusSubscriber}. Subscribes to all room light statuses
+ * and the thermostat status at QoS 1 so retained
  * {@code /status} messages populate the dashboard immediately upon subscription and after
  * automatic reconnects.
  *
@@ -77,7 +78,9 @@ public final class MqttStatusSubscriber implements StatusSubscriber {
 
   private void subscribeFilter() {
     try {
-      client.subscribe(topics.allLightStatus(), 1);
+      client.subscribe(
+          new String[] {topics.allLightStatus(), topics.thermostatStatus()},
+          new int[] {1, 1});
     } catch (MqttException e) {
       throw new IllegalStateException("Failed to subscribe to MQTT status topics: " + e.getMessage(), e);
     }
