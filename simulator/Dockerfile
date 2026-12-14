@@ -10,8 +10,7 @@
 #   docker run --rm --name smarthome-simulator smarthome-simulator
 #
 # MQTT_BROKER configures the MQTT broker connection.
-# TOPIC_ROOT configures light topics.
-# Thermostat topics currently require the default smarthome root.
+# TOPIC_ROOT configures light and thermostat topics.
 
 FROM eclipse-temurin:21-jre
 
