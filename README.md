@@ -26,8 +26,8 @@ through the **MCP server**. Both publish commands to `<root>/<room>/light/set`. 
 simulator** runs in Docker, owns the actual device state, applies each command, and publishes the
 confirmed state (retained) to `<root>/<room>/light/status`. The dashboard and the MCP server both
 subscribe to those status topics, so they only ever show what the simulator has confirmed.
-Thermostat commands follow the same pattern on `smarthome/thermostat/set` and
-`smarthome/thermostat/status`. The simulator delegates them to the `temperature` library.
+Thermostat commands follow the same pattern on `<root>/thermostat/set` and
+`<root>/thermostat/status`. The simulator delegates them to the `temperature` library.
 
 Diagram source: [docs/architecture.dot](docs/architecture.dot) (render with
 `dot -Tpng -Gdpi=170 docs/architecture.dot -o docs/architecture.png`).
@@ -45,8 +45,8 @@ We use three patterns from the course. Each one solves a real problem in our des
 ## Run the whole system
 
 All three applications must use the **same broker and the same `TOPIC_ROOT`**. On the public
-HiveMQ broker, pick a team-unique root so other teams' messages do not mix with ours. Note that
-thermostat topics currently always use the `smarthome` root.
+HiveMQ broker, pick a team-unique root so other teams' messages do not mix with ours. Both light
+and thermostat topics use this root.
 
 1. **Build every module** (from the repository root):
    ```sh
