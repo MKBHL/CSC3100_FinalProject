@@ -167,12 +167,17 @@ subscribe to `<root>/#`:
 - **Thread safety:** the MQTT thread writes `LightStatusStore` while the MCP thread reads it, so it
   uses a `ConcurrentHashMap`.
 - **stdout is reserved** for MCP JSON-RPC; the server logs only to stderr.
+- **Reconnect-safe status:** the broker drops a clean-session subscription whenever the connection
+  drops (for example when the laptop sleeps), and Paho's automatic reconnect does not restore it.
+  `MqttStatusSubscriber` therefore subscribes again in `connectComplete` after every reconnect, on
+  a separate thread so it never blocks Paho's callback thread.
 
 ### Tests and metrics
 
-11 JUnit 5 tests, no broker required (`LightToolsTest`, `LightStatusListenerTest`): valid commands
-publish exactly once, input is normalized, invalid rooms/states publish nothing, status updates are
-stored, and malformed or unrelated messages are ignored.
+15 JUnit 5 tests, no broker required (`LightToolsTest`, `LightStatusListenerTest`,
+`MqttStatusSubscriberTest`): valid commands publish exactly once, input is normalized, invalid
+rooms/states publish nothing, status updates are stored, malformed or unrelated messages are
+ignored, and the status subscription is restored after every reconnect.
 Metrics (A, I, D, CC): see [docs/mcp-server/metrics.md](docs/mcp-server/metrics.md).
 
 ### Known limitations
