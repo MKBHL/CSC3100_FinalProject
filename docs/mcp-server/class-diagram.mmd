@@ -32,7 +32,20 @@ classDiagram
     }
     class MqttStatusSubscriber {
         -MqttClient client
+        -String topicFilter
+        -LightStatusListener listener
+        -subscribe()
+        -subscribeQuietly()
         +close()
+    }
+    class ResubscribeOnReconnect {
+        -Runnable resubscribe
+        -Executor executor
+        +connectComplete(boolean reconnect, String serverUri)
+        +connectionLost(Throwable cause)
+    }
+    class MqttCallbackExtended {
+        <<interface>>
     }
     class LightStatusListener {
         -Topics topics
@@ -63,5 +76,7 @@ classDiagram
     LightTools --> Topics
     MqttLightCommandPublisher ..|> LightCommandPublisher
     MqttStatusSubscriber ..> LightStatusListener : forwards each message
+    MqttStatusSubscriber *-- ResubscribeOnReconnect : nested callback
+    ResubscribeOnReconnect ..|> MqttCallbackExtended
     LightStatusListener --> LightStatusStore : writes status
     LightStatusListener --> Topics
